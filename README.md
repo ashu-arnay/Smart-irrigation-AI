@@ -1,47 +1,91 @@
 # Smart Irrigation AI
 
-An intelligent, data-driven irrigation system that optimizes water usage by analyzing environmental and soil conditions. The system helps automate irrigation decisions, reduce water waste, and support healthier crops.
+A student project demonstrating fuzzy-logic irrigation recommendations and a
+separate, data-driven soil-moisture forecast in a Streamlit dashboard. It is a
+decision-support demo: it does not connect to live sensors or control irrigation
+hardware.
 
-## Features
+## What it includes
 
-- AI-based irrigation recommendation
-- Soil moisture and weather-aware decision making
-- Real-time sensor data integration
-- Automated irrigation scheduling
-- Water usage optimization
-- Configurable thresholds and parameters
-- Dashboard for monitoring system status
-- Scalable and modular architecture
+- Fuzzy-logic irrigation demand and crop-specific water estimates, with
+  configurable assumptions.
+- A Streamlit dashboard for environmental scenarios and irrigation
+  recommendations.
+- An ML Prediction page that forecasts soil moisture approximately 24 hours
+  ahead from historical sensor features.
+- A reproducible training script that compares a Random Forest with a
+  persistence baseline and selects using validation MAE.
+- Tests for the fuzzy logic, irrigation decision engine, dataset preparation,
+  and model training/prediction behavior.
 
-## How It Works
+The ML result is a **soil-moisture forecast**, not a verified irrigation
+water-demand prediction. Sensor calibration and units have not been confirmed,
+and long zero-reading periods remain a data-quality concern. Do not interpret
+the reported metrics as validated field performance or operate irrigation
+equipment from these recommendations.
 
-1. Collects data from soil moisture and environmental sensors.
-2. Processes sensor readings and weather inputs.
-3. Uses machine learning or predefined rules to determine irrigation requirements.
-4. Generates watering recommendations or activates irrigation devices.
-5. Records observations and system activity for monitoring.
+## Requirements
 
-## Tech Stack
+- Python 3.10 or newer
+- The prepared dataset at
+  `data/processed/soil_moisture_forecasting.csv` (included in this project)
 
-- **Backend:** Python
-- **Machine Learning:** scikit-learn / TensorFlow / PyTorch
-- **Data Processing:** Pandas and NumPy
-- **API:** Flask / FastAPI
-- **Database:** SQLite / PostgreSQL
-- **Visualization:** Streamlit / Dash
-- **Hardware:** Arduino / ESP32 / compatible IoT sensors
+The original raw sensor exports are intentionally excluded from Git because of
+their size. Rebuilding the prepared dataset requires obtaining those source
+files separately.
 
-> Update this section to match the technologies used in the project.
+## Install and run on Windows
 
-## Repository Structure
+Run these commands from the repository root in PowerShell:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python src/train_forecasting_model.py
+python -m streamlit run dashboard/app.py
+```
+
+Training reads the prepared dataset and creates these local files:
+
+- `models/soil_moisture_forecaster.joblib`
+- `models/evaluation_results.json`
+
+Those generated artifacts are excluded from Git. Run training after cloning
+before using the ML Prediction page. The dashboard can still be opened without
+the model, but forecasting will not be available until training succeeds.
+
+## Tests
+
+```powershell
+python -m unittest discover -s tests
+```
+
+## Training results from the prepared dataset
+
+The current recorded test-set results are:
+
+| Predictor | MAE | RMSE | R² |
+|---|---:|---:|---:|
+| Random Forest | 4.178 | 9.089 | 0.880 |
+| Persistence baseline | 1.165 | 3.806 | 0.979 |
+
+Validation selected the persistence baseline, which performed better than the
+Random Forest on this dataset. These are dataset-specific results and should be
+recomputed by running the training script; they are not evidence of
+field-validated forecasting accuracy.
+
+## Project structure
 
 ```text
-Smart-irrigation-AI/
-├── data/
-├── notebooks/
-├── src/
-├── tests/
-├── requirements.txt
-├── app.py
-├── LICENSE
-└── README.md
+dashboard/app.py                     Streamlit dashboard
+src/fuzzy_logic.py                   Fuzzy inference engine
+src/irrigation.py                    Crop-adjusted irrigation recommendations
+src/ml/build_forecasting_dataset.py  Prepared forecasting dataset builder
+src/train_forecasting_model.py       Model training and evaluation
+data/processed/                      Prepared forecasting data
+data/analysis/                       Dataset and ML audit reports
+tests/                               Automated tests
+models/                              Local generated model artifacts
+```
